@@ -1,63 +1,118 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="ur">
 <head>
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>My AI Studio</title>
+<title>My AI Website</title>
 <style>
-body {
-  background: #101020;
-  color: white;
-  font-family: Arial;
-  text-align: center;
-  padding: 20px;
+*{box-sizing:border-box}
+body{
+ margin:0;padding:20px;
+ font-family:Arial,sans-serif;
+ background:#101827;color:white;
+ text-align:center;
 }
-h1 {color: #00d9ff;}
-.box {
-  background: #22223b;
-  padding: 25px;
-  border-radius: 15px;
-  margin-top: 30px;
+h1{color:#55c7ff}
+.card{
+ max-width:500px;margin:25px auto;
+ padding:22px;background:#1e293b;
+ border-radius:18px;
 }
-textarea {
-  width: 90%;
-  height: 100px;
-  padding: 10px;
-  border-radius: 10px;
+textarea{
+ width:100%;height:110px;
+ padding:14px;border-radius:10px;
+ font-size:16px;
 }
-button {
-  background: #00bfff;
-  padding: 14px 25px;
-  border: none;
-  border-radius: 10px;
-  margin: 10px;
-  font-size: 16px;
+button{
+ padding:13px 20px;margin:10px 4px;
+ border:0;border-radius:10px;
+ background:#1689e8;color:white;
+ font-size:16px;
 }
+button:disabled{opacity:.5}
+img{max-width:100%;border-radius:12px;margin-top:15px}
+p{color:#cbd5e1}
 </style>
 </head>
 <body>
 
-<h1>✨ My AI Studio</h1>
-<p>Create amazing AI Images & Videos</p>
+<h1>✨ My AI Website</h1>
+<p>اپنی سوچ کو AI تصویر میں تبدیل کریں</p>
 
-<div class="box">
-<h2>AI Image Generator</h2>
-<textarea placeholder="Describe your image..."></textarea>
+<div class="card">
+<h2>🎨 AI Image Generator</h2>
+
+<textarea id="prompt" placeholder="اپنی تصویر کی تفصیل لکھیں..."></textarea>
+
 <br>
-<button onclick="alert('AI generation will be connected later!')">
-Generate Image
+<button id="generate" onclick="generateImage()">Generate Image</button>
+
+<p id="status">اپنا Prompt لکھیں اور تصویر بنائیں۔</p>
+
+<div id="result"></div>
+
+<button id="download" style="display:none" onclick="downloadImage()">
+Download Image
 </button>
 </div>
 
-<div class="box">
-<h2>AI Video Generator</h2>
-<textarea placeholder="Describe your video..."></textarea>
-<br>
-<button onclick="alert('AI video generation will be connected later!')">
-Generate Video
-</button>
+<div class="card">
+<h2>🎬 AI Video Generator</h2>
+<p>ویڈیو جنریشن جلد شامل کی جائے گی۔</p>
 </div>
+
+<p>© 2026 My AI Website</p>
+
+<script>
+let imageURL = "";
+
+async function generateImage(){
+ const prompt = document.getElementById("prompt").value.trim();
+ const btn = document.getElementById("generate");
+ const status = document.getElementById("status");
+ const result = document.getElementById("result");
+
+ if(!prompt){
+  status.innerText="پہلے Prompt لکھیں!";
+  return;
+ }
+
+ btn.disabled=true;
+ status.innerText="تصویر بن رہی ہے، انتظار کریں...";
+ result.innerHTML="";
+ document.getElementById("download").style.display="none";
+
+ const url="https://image.pollinations.ai/prompt/"
+ +encodeURIComponent(prompt)
+ +"?width=768&height=768";
+
+ const img=new Image();
+ img.onload=function(){
+  imageURL=url;
+  result.appendChild(img);
+  status.innerText="آپ کی تصویر تیار ہے! 🎉";
+  document.getElementById("download").style.display="inline-block";
+  setTimeout(()=>{btn.disabled=false},45000);
+ };
+ img.onerror=function(){
+  status.innerText="تصویر نہیں بنی۔ کچھ دیر بعد دوبارہ کوشش کریں۔";
+  btn.disabled=false;
+ };
+ img.src=url;
+}
+
+function downloadImage(){
+ if(!imageURL)return;
+ const a=document.createElement("a");
+ a.href=imageURL;
+ a.download="my-ai-image.jpg";
+ a.target="_blank";
+ a.click();
+}
+</script>
 
 </body>
 </html>
+
 
