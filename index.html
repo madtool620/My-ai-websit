@@ -1,118 +1,188 @@
 
 <!DOCTYPE html>
-<html lang="ur">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>My AI Website</title>
+<title>Ahmad AI Studio</title>
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;padding:20px;
+ margin:0;background:#101322;color:white;
  font-family:Arial,sans-serif;
- background:#101827;color:white;
- text-align:center;
 }
-h1{color:#55c7ff}
-.card{
- max-width:500px;margin:25px auto;
- padding:22px;background:#1e293b;
- border-radius:18px;
+header{
+ padding:22px;text-align:center;
+ background:#191f38;border-bottom:1px solid #343b58;
 }
-textarea{
- width:100%;height:110px;
- padding:14px;border-radius:10px;
- font-size:16px;
-}
+header h1{color:#8e9cff;margin:0}
+header p{color:#c1c6dc}
+main{max-width:750px;margin:auto;padding:18px}
+.tabs{display:flex;gap:10px;margin-bottom:20px}
 button{
- padding:13px 20px;margin:10px 4px;
- border:0;border-radius:10px;
- background:#1689e8;color:white;
+ cursor:pointer;border:0;border-radius:10px;
+ padding:13px;background:#6675ff;color:white;
+ font-weight:bold;
+}
+.tabs button{flex:1}
+.panel{
+ background:#1b2138;padding:20px;
+ border-radius:15px;margin-bottom:18px;
+}
+h2{margin-top:0;color:#aab5ff}
+textarea,select{
+ width:100%;padding:14px;border-radius:10px;
+ border:1px solid #505979;background:#101629;
+ color:white;margin:10px 0 15px;
  font-size:16px;
 }
-button:disabled{opacity:.5}
-img{max-width:100%;border-radius:12px;margin-top:15px}
-p{color:#cbd5e1}
+textarea{height:115px;resize:vertical}
+.generate{width:100%;font-size:16px}
+#result{
+ margin-top:20px;text-align:center;
+ overflow-wrap:anywhere;
+}
+#result img,#result video{
+ max-width:100%;border-radius:12px;
+ margin-top:15px;
+}
+.download{
+ display:inline-block;margin-top:12px;
+ color:#b8c2ff;
+}
+.hidden{display:none}
+footer{text-align:center;padding:25px;color:#aab0c5}
 </style>
 </head>
 <body>
 
-<h1>✨ My AI Website</h1>
-<p>اپنی سوچ کو AI تصویر میں تبدیل کریں</p>
+<header>
+<h1>✨ Ahmad AI Studio</h1>
+<p>AI Photo & Video Generator</p>
+</header>
 
-<div class="card">
-<h2>🎨 AI Image Generator</h2>
+<main>
+<div class="tabs">
+<button onclick="showTab('photo')">📸 AI Photo</button>
+<button onclick="showTab('video')">🎬 AI Video</button>
+</div>
 
-<textarea id="prompt" placeholder="اپنی تصویر کی تفصیل لکھیں..."></textarea>
+<section id="photo" class="panel">
+<h2>AI Photo Generator</h2>
+<p>Describe the picture you want.</p>
 
-<br>
-<button id="generate" onclick="generateImage()">Generate Image</button>
+<textarea id="photoPrompt"
+placeholder="Describe your image in English or Urdu..."></textarea>
 
-<p id="status">اپنا Prompt لکھیں اور تصویر بنائیں۔</p>
+<select id="photoSize">
+<option value="square">Square Image</option>
+<option value="landscape">Landscape</option>
+<option value="portrait">Portrait</option>
+</select>
 
-<div id="result"></div>
-
-<button id="download" style="display:none" onclick="downloadImage()">
-Download Image
+<button class="generate" onclick="generate('image')">
+Generate Photo ✨
 </button>
-</div>
+</section>
 
-<div class="card">
-<h2>🎬 AI Video Generator</h2>
-<p>ویڈیو جنریشن جلد شامل کی جائے گی۔</p>
-</div>
+<section id="video" class="panel hidden">
+<h2>AI Video Generator</h2>
+<p>Describe your video.</p>
 
-<p>© 2026 My AI Website</p>
+<textarea id="videoPrompt"
+placeholder="Describe your video scene..."></textarea>
+
+<select id="videoDuration">
+<option value="5">5 Seconds</option>
+<option value="10">10 Seconds</option>
+</select>
+
+<button class="generate" onclick="generate('video')">
+Generate Video 🎬
+</button>
+</section>
+
+<section class="panel">
+<h2>Result</h2>
+<div id="result">
+Your generated photo or video will appear here.
+</div>
+</section>
+</main>
+
+<footer>
+<p>Made with ❤️ Ahmad AI Studio</p>
+</footer>
 
 <script>
-let imageURL = "";
+function showTab(tab){
+ document.getElementById('photo').classList.toggle(
+ 'hidden',tab!=='photo');
+ document.getElementById('video').classList.toggle(
+ 'hidden',tab!=='video');
+ document.getElementById('result').innerHTML=
+ 'Your generated result will appear here.';
+}
 
-async function generateImage(){
- const prompt = document.getElementById("prompt").value.trim();
- const btn = document.getElementById("generate");
- const status = document.getElementById("status");
- const result = document.getElementById("result");
+async function generate(type){
+ const prompt=document.getElementById(
+ type==='image'?'photoPrompt':'videoPrompt').value.trim();
+
+ const result=document.getElementById('result');
 
  if(!prompt){
-  status.innerText="پہلے Prompt لکھیں!";
+  alert('Please enter a prompt first!');
   return;
  }
 
- btn.disabled=true;
- status.innerText="تصویر بن رہی ہے، انتظار کریں...";
- result.innerHTML="";
- document.getElementById("download").style.display="none";
+ result.innerHTML='⏳ Generating... Please wait.';
 
- const url="https://image.pollinations.ai/prompt/"
- +encodeURIComponent(prompt)
- +"?width=768&height=768";
+ try{
+  const response=await fetch(
+   type==='image'?'/api/generate-image':'/api/generate-video',
+   {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+     prompt:prompt,
+     size:type==='image'?
+      document.getElementById('photoSize').value:'square',
+     duration:type==='video'?
+      document.getElementById('videoDuration').value:null
+    })
+   }
+  );
 
- const img=new Image();
- img.onload=function(){
-  imageURL=url;
-  result.appendChild(img);
-  status.innerText="آپ کی تصویر تیار ہے! 🎉";
-  document.getElementById("download").style.display="inline-block";
-  setTimeout(()=>{btn.disabled=false},45000);
- };
- img.onerror=function(){
-  status.innerText="تصویر نہیں بنی۔ کچھ دیر بعد دوبارہ کوشش کریں۔";
-  btn.disabled=false;
- };
- img.src=url;
-}
+  if(!response.ok) throw new Error('Generation service unavailable');
 
-function downloadImage(){
- if(!imageURL)return;
- const a=document.createElement("a");
- a.href=imageURL;
- a.download="my-ai-image.jpg";
- a.target="_blank";
- a.click();
+  const data=await response.json();
+
+  if(!data.url) throw new Error('No result URL received');
+
+  const media=document.createElement(
+   type==='image'?'img':'video');
+
+  media.src=data.url;
+  if(type==='video'){
+   media.controls=true;
+   media.playsInline=true;
+  }
+
+  const link=document.createElement('a');
+  link.href=data.url;
+  link.download=type==='image'?'AI-photo.png':'AI-video.mp4';
+  link.textContent='⬇ Download '+(type==='image'?'Photo':'Video');
+  link.className='download';
+  link.target='_blank';
+
+  result.replaceChildren(media,document.createElement('br'),link);
+
+ }catch(error){
+  result.textContent=
+   'AI service is not connected yet. Backend setup is required.';
+  console.error(error);
+ }
 }
 </script>
-
 </body>
 </html>
-
-
