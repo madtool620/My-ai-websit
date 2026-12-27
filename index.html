@@ -115,6 +115,8 @@ Your generated photo or video will appear here.
 </footer>
 
 <script>
+const API_URL = "https://ahmad-ai-worker.nk4872764.workers.dev";
+
 function showTab(tab){
  document.getElementById('photo').classList.toggle(
  'hidden',tab!=='photo');
@@ -138,8 +140,12 @@ async function generate(type){
  result.innerHTML='⏳ Generating... Please wait.';
 
  try{
+  const endpoint = type === 'image'
+   ? '/api/generate-image'
+   : '/api/generate-video';
+
   const response=await fetch(
-   type==='image'?'/api/generate-image':'/api/generate-video',
+   API_URL + endpoint,
    {
     method:'POST',
     headers:{'Content-Type':'application/json'},
@@ -153,7 +159,10 @@ async function generate(type){
    }
   );
 
-  if(!response.ok) throw new Error('Generation service unavailable');
+  if(!response.ok){
+   const message=await response.text();
+   throw new Error(message || 'Generation service unavailable');
+  }
 
   const data=await response.json();
 
@@ -179,7 +188,7 @@ async function generate(type){
 
  }catch(error){
   result.textContent=
-   'AI service is not connected yet. Backend setup is required.';
+   'Generation failed: '+error.message;
   console.error(error);
  }
 }
