@@ -5,55 +5,116 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ahmad AI Studio</title>
+
 <style>
 *{box-sizing:border-box}
+
 body{
- margin:0;background:#101322;color:white;
+ margin:0;
+ background:#101322;
+ color:white;
  font-family:Arial,sans-serif;
 }
+
 header{
- padding:22px;text-align:center;
- background:#191f38;border-bottom:1px solid #343b58;
+ padding:25px 15px;
+ text-align:center;
+ background:#191f38;
+ border-bottom:1px solid #343b58;
 }
+
 header h1{color:#8e9cff;margin:0}
 header p{color:#c1c6dc}
-main{max-width:750px;margin:auto;padding:18px}
-.tabs{display:flex;gap:10px;margin-bottom:20px}
+
+main{
+ max-width:750px;
+ margin:auto;
+ padding:18px;
+}
+
+.tabs{
+ display:flex;
+ gap:10px;
+ margin-bottom:20px;
+}
+
 button{
- cursor:pointer;border:0;border-radius:10px;
- padding:13px;background:#6675ff;color:white;
+ cursor:pointer;
+ border:0;
+ border-radius:10px;
+ padding:15px;
+ background:#6675ff;
+ color:white;
  font-weight:bold;
-}
-.tabs button{flex:1}
-.panel{
- background:#1b2138;padding:20px;
- border-radius:15px;margin-bottom:18px;
-}
-h2{margin-top:0;color:#aab5ff}
-textarea,select{
- width:100%;padding:14px;border-radius:10px;
- border:1px solid #505979;background:#101629;
- color:white;margin:10px 0 15px;
  font-size:16px;
 }
-textarea{height:115px;resize:vertical}
-.generate{width:100%;font-size:16px}
+
+.tabs button{flex:1}
+
+button:disabled{
+ opacity:.6;
+ cursor:wait;
+}
+
+.panel{
+ background:#1b2138;
+ padding:22px;
+ border-radius:18px;
+ margin-bottom:20px;
+}
+
+h2{color:#aab5ff;margin-top:0}
+
+textarea,select{
+ width:100%;
+ padding:15px;
+ border-radius:12px;
+ border:1px solid #505979;
+ background:#101629;
+ color:white;
+ margin:12px 0 18px;
+ font-size:16px;
+}
+
+textarea{
+ height:130px;
+ resize:vertical;
+}
+
+.generate{width:100%}
+
 #result{
- margin-top:20px;text-align:center;
+ margin-top:15px;
+ text-align:center;
  overflow-wrap:anywhere;
 }
-#result img,#result video{
- max-width:100%;border-radius:12px;
+
+#result img{
+ max-width:100%;
+ border-radius:12px;
  margin-top:15px;
 }
+
 .download{
- display:inline-block;margin-top:12px;
- color:#b8c2ff;
+ display:inline-block;
+ margin:15px;
+ padding:12px 20px;
+ background:#6675ff;
+ color:white;
+ border-radius:10px;
+ text-decoration:none;
 }
+
 .hidden{display:none}
-footer{text-align:center;padding:25px;color:#aab0c5}
+
+footer{
+ text-align:center;
+ padding:25px;
+ color:#aab0c5;
+}
 </style>
 </head>
+
 <body>
 
 <header>
@@ -62,17 +123,19 @@ footer{text-align:center;padding:25px;color:#aab0c5}
 </header>
 
 <main>
+
 <div class="tabs">
 <button onclick="showTab('photo')">📸 AI Photo</button>
 <button onclick="showTab('video')">🎬 AI Video</button>
 </div>
 
 <section id="photo" class="panel">
+
 <h2>AI Photo Generator</h2>
 <p>Describe the picture you want.</p>
 
 <textarea id="photoPrompt"
-placeholder="Describe your image in English or Urdu..."></textarea>
+placeholder="Describe your image..."></textarea>
 
 <select id="photoSize">
 <option value="square">Square Image</option>
@@ -80,12 +143,15 @@ placeholder="Describe your image in English or Urdu..."></textarea>
 <option value="portrait">Portrait</option>
 </select>
 
-<button class="generate" onclick="generate('image')">
+<button class="generate" id="photoButton"
+onclick="generatePhoto()">
 Generate Photo ✨
 </button>
+
 </section>
 
 <section id="video" class="panel hidden">
+
 <h2>AI Video Generator</h2>
 <p>Describe your video.</p>
 
@@ -97,9 +163,15 @@ placeholder="Describe your video scene..."></textarea>
 <option value="10">10 Seconds</option>
 </select>
 
-<button class="generate" onclick="generate('video')">
+<button class="generate"
+onclick="generateVideo()">
 Generate Video 🎬
 </button>
+
+<p id="videoMessage">
+Video service is not connected yet.
+</p>
+
 </section>
 
 <section class="panel">
@@ -108,6 +180,7 @@ Generate Video 🎬
 Your generated photo or video will appear here.
 </div>
 </section>
+
 </main>
 
 <footer>
@@ -115,83 +188,135 @@ Your generated photo or video will appear here.
 </footer>
 
 <script>
-const API_URL = "https://ahmad-ai-worker.nk4872764.workers.dev";
+
+const API_URL =
+"https://ahmad-ai-worker.nk4872764.workers.dev";
 
 function showTab(tab){
- document.getElementById('photo').classList.toggle(
- 'hidden',tab!=='photo');
- document.getElementById('video').classList.toggle(
- 'hidden',tab!=='video');
- document.getElementById('result').innerHTML=
- 'Your generated result will appear here.';
+
+ document.getElementById("photo")
+ .classList.toggle("hidden",tab!=="photo");
+
+ document.getElementById("video")
+ .classList.toggle("hidden",tab!=="video");
+
+ document.getElementById("result").textContent =
+ "Your generated result will appear here.";
 }
 
-async function generate(type){
- const prompt=document.getElementById(
- type==='image'?'photoPrompt':'videoPrompt').value.trim();
+async function generatePhoto(){
 
- const result=document.getElementById('result');
+ const prompt =
+ document.getElementById("photoPrompt")
+ .value.trim();
+
+ const result =
+ document.getElementById("result");
+
+ const button =
+ document.getElementById("photoButton");
 
  if(!prompt){
-  alert('Please enter a prompt first!');
+  alert("Please enter a prompt first!");
   return;
  }
 
- result.innerHTML='⏳ Generating... Please wait.';
+ button.disabled=true;
+ button.textContent="Generating...";
+
+ result.textContent =
+ "⏳ Generating your AI photo. Please wait...";
 
  try{
-  const endpoint = type === 'image'
-   ? '/api/generate-image'
-   : '/api/generate-video';
 
-  const response=await fetch(
-   API_URL + endpoint,
-   {
-    method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({
-     prompt:prompt,
-     size:type==='image'?
-      document.getElementById('photoSize').value:'square',
-     duration:type==='video'?
-      document.getElementById('videoDuration').value:null
-    })
-   }
-  );
+  const response = await fetch(API_URL,{
+   method:"POST",
+   headers:{
+    "Content-Type":"application/json"
+   },
+   body:JSON.stringify({
+    prompt:prompt,
+    size:document.getElementById("photoSize").value
+   })
+  });
 
   if(!response.ok){
-   const message=await response.text();
-   throw new Error(message || 'Generation service unavailable');
+
+   const errorText = await response.text();
+
+   let message=errorText;
+
+   try{
+    const data=JSON.parse(errorText);
+    message=data.error || data.message || errorText;
+   }catch(e){}
+
+   throw new Error(message);
   }
 
-  const data=await response.json();
+  const contentType =
+  response.headers.get("content-type") || "";
 
-  if(!data.url) throw new Error('No result URL received');
-
-  const media=document.createElement(
-   type==='image'?'img':'video');
-
-  media.src=data.url;
-  if(type==='video'){
-   media.controls=true;
-   media.playsInline=true;
+  if(!contentType.startsWith("image/")){
+   throw new Error("Worker did not return an image.");
   }
 
-  const link=document.createElement('a');
-  link.href=data.url;
-  link.download=type==='image'?'AI-photo.png':'AI-video.mp4';
-  link.textContent='⬇ Download '+(type==='image'?'Photo':'Video');
-  link.className='download';
-  link.target='_blank';
+  const blob=await response.blob();
 
-  result.replaceChildren(media,document.createElement('br'),link);
+  if(blob.size===0){
+   throw new Error("Empty image received.");
+  }
+
+  const imageURL=URL.createObjectURL(blob);
+
+  const image=document.createElement("img");
+  image.src=imageURL;
+  image.alt=prompt;
+
+  const download=document.createElement("a");
+  download.href=imageURL;
+  download.download="Ahmad-AI-Photo.jpg";
+  download.textContent="⬇ Download Photo";
+  download.className="download";
+
+  result.replaceChildren(
+   image,
+   document.createElement("br"),
+   download
+  );
 
  }catch(error){
-  result.textContent=
-   'Generation failed: '+error.message;
+
+  result.textContent =
+  "Generation failed: "+error.message;
+
   console.error(error);
+
+ }finally{
+
+  button.disabled=false;
+  button.textContent="Generate Photo ✨";
+
  }
 }
+
+function generateVideo(){
+
+ const prompt =
+ document.getElementById("videoPrompt")
+ .value.trim();
+
+ if(!prompt){
+  alert("Please describe your video first!");
+  return;
+ }
+
+ document.getElementById("result").textContent =
+ "Video generation service is not connected yet.";
+
+}
+
 </script>
+
 </body>
 </html>
