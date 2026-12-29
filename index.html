@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,110 +7,50 @@
 
 <style>
 *{box-sizing:border-box}
-
 body{
- margin:0;
- background:#101322;
- color:white;
+ margin:0;background:#101322;color:white;
  font-family:Arial,sans-serif;
 }
-
 header{
- padding:25px 15px;
- text-align:center;
- background:#191f38;
- border-bottom:1px solid #343b58;
+ padding:25px 15px;text-align:center;
+ background:#191f38;border-bottom:1px solid #343b58;
 }
-
 header h1{color:#8e9cff;margin:0}
 header p{color:#c1c6dc}
-
-main{
- max-width:750px;
- margin:auto;
- padding:18px;
-}
-
-.tabs{
- display:flex;
- gap:10px;
- margin-bottom:20px;
-}
-
+main{max-width:750px;margin:auto;padding:18px}
+.tabs{display:flex;gap:10px;margin-bottom:20px}
 button{
- cursor:pointer;
- border:0;
- border-radius:10px;
- padding:15px;
- background:#6675ff;
- color:white;
- font-weight:bold;
- font-size:16px;
+ cursor:pointer;border:0;border-radius:10px;
+ padding:15px;background:#6675ff;color:white;
+ font-weight:bold;font-size:16px;
 }
-
 .tabs button{flex:1}
-
-button:disabled{
- opacity:.6;
- cursor:wait;
-}
-
+button:disabled{opacity:.6;cursor:wait}
 .panel{
- background:#1b2138;
- padding:22px;
- border-radius:18px;
- margin-bottom:20px;
+ background:#1b2138;padding:22px;
+ border-radius:18px;margin-bottom:20px;
 }
-
 h2{color:#aab5ff;margin-top:0}
-
-textarea,select{
- width:100%;
- padding:15px;
- border-radius:12px;
- border:1px solid #505979;
- background:#101629;
- color:white;
- margin:12px 0 18px;
- font-size:16px;
+textarea,input,select{
+ width:100%;padding:15px;border-radius:12px;
+ border:1px solid #505979;background:#101629;
+ color:white;margin:12px 0 18px;font-size:16px;
 }
-
-textarea{
- height:130px;
- resize:vertical;
-}
-
+textarea{height:130px;resize:vertical}
 .generate{width:100%}
-
-#result{
- margin-top:15px;
- text-align:center;
- overflow-wrap:anywhere;
+.hidden{display:none}
+#result{margin-top:15px;text-align:center;overflow-wrap:anywhere}
+#result img,#result video{
+ max-width:100%;border-radius:12px;margin-top:15px;
 }
-
-#result img{
- max-width:100%;
- border-radius:12px;
- margin-top:15px;
-}
-
 .download{
- display:inline-block;
- margin:15px;
- padding:12px 20px;
- background:#6675ff;
- color:white;
- border-radius:10px;
+ display:inline-block;margin:15px;padding:12px 20px;
+ background:#6675ff;color:white;border-radius:10px;
  text-decoration:none;
 }
-
-.hidden{display:none}
-
-footer{
- text-align:center;
- padding:25px;
- color:#aab0c5;
-}
+.hint{color:#b9c1dc;font-size:13px;line-height:1.6}
+.status{color:#aab5ff;margin-top:15px}
+footer{text-align:center;padding:25px;color:#aab0c5}
 </style>
 </head>
 
@@ -130,7 +69,6 @@ footer{
 </div>
 
 <section id="photo" class="panel">
-
 <h2>AI Photo Generator</h2>
 <p>Describe the picture you want.</p>
 
@@ -144,32 +82,49 @@ placeholder="Describe your image..."></textarea>
 </select>
 
 <button class="generate" id="photoButton"
-onclick="generatePhoto()">
-Generate Photo ✨
-</button>
-
+onclick="generatePhoto()">Generate Photo ✨</button>
 </section>
 
 <section id="video" class="panel hidden">
 
-<h2>AI Video Generator</h2>
-<p>Describe your video.</p>
+<h2>🎬 AI Video Generator</h2>
 
+<label>Choose Video Type</label>
+<select id="videoType" onchange="changeVideoType()">
+<option value="text">Text to Video</option>
+<option value="image">Image to Video</option>
+</select>
+
+<div id="textBox">
+<p>Describe your video.</p>
 <textarea id="videoPrompt"
-placeholder="Describe your video scene..."></textarea>
+placeholder="A beautiful pigeon flying in the sky..."></textarea>
+</div>
+
+<div id="imageBox" class="hidden">
+<p>Enter a direct image URL.</p>
+<input id="imageURL" type="url"
+placeholder="https://example.com/image.jpg">
+<p>Describe the movement.</p>
+<textarea id="imagePrompt"
+placeholder="Make the pigeon fly slowly..."></textarea>
+<p class="hint">
+Image URL must be publicly accessible.
+A normal Google Photos or social media page link may not work.
+</p>
+</div>
 
 <select id="videoDuration">
 <option value="5">5 Seconds</option>
-<option value="10">10 Seconds</option>
 </select>
 
-<button class="generate"
+<button class="generate" id="videoButton"
 onclick="generateVideo()">
 Generate Video 🎬
 </button>
 
-<p id="videoMessage">
-Video service is not connected yet.
+<p id="videoMessage" class="status">
+Ready to generate video.
 </p>
 
 </section>
@@ -192,8 +147,10 @@ Your generated photo or video will appear here.
 const API_URL =
 "https://ahmad-ai-worker.nk4872764.workers.dev";
 
-function showTab(tab){
+let currentProjectId = null;
+let pollTimer = null;
 
+function showTab(tab){
  document.getElementById("photo")
  .classList.toggle("hidden",tab!=="photo");
 
@@ -204,36 +161,54 @@ function showTab(tab){
  "Your generated result will appear here.";
 }
 
+function changeVideoType(){
+ const type = document.getElementById("videoType").value;
+
+ document.getElementById("textBox")
+ .classList.toggle("hidden",type!=="text");
+
+ document.getElementById("imageBox")
+ .classList.toggle("hidden",type!=="image");
+}
+
+async function readResponse(response){
+ const text = await response.text();
+ let data;
+
+ try{
+  data = JSON.parse(text);
+ }catch(e){
+  throw new Error(text || "Invalid server response");
+ }
+
+ if(!response.ok){
+  throw new Error(data.error || data.message || "API request failed");
+ }
+
+ return data;
+}
+
+// PHOTO GENERATOR
 async function generatePhoto(){
 
- const prompt =
- document.getElementById("photoPrompt")
- .value.trim();
-
- const result =
- document.getElementById("result");
-
- const button =
- document.getElementById("photoButton");
+ const prompt = document.getElementById("photoPrompt").value.trim();
+ const result = document.getElementById("result");
+ const button = document.getElementById("photoButton");
 
  if(!prompt){
   alert("Please enter a prompt first!");
   return;
  }
 
- button.disabled=true;
- button.textContent="Generating...";
+ button.disabled = true;
+ button.textContent = "Generating...";
 
- result.textContent =
- "⏳ Generating your AI photo. Please wait...";
+ result.textContent = "⏳ Generating photo...";
 
  try{
-
   const response = await fetch(API_URL,{
    method:"POST",
-   headers:{
-    "Content-Type":"application/json"
-   },
+   headers:{"Content-Type":"application/json"},
    body:JSON.stringify({
     prompt:prompt,
     size:document.getElementById("photoSize").value
@@ -241,82 +216,207 @@ async function generatePhoto(){
   });
 
   if(!response.ok){
-
-   const errorText = await response.text();
-
-   let message=errorText;
-
-   try{
-    const data=JSON.parse(errorText);
-    message=data.error || data.message || errorText;
-   }catch(e){}
-
-   throw new Error(message);
+   const data = await readResponse(response);
+   throw new Error(data.error || "Photo generation failed");
   }
 
-  const contentType =
-  response.headers.get("content-type") || "";
+  const contentType = response.headers.get("content-type") || "";
 
   if(!contentType.startsWith("image/")){
    throw new Error("Worker did not return an image.");
   }
 
-  const blob=await response.blob();
+  const blob = await response.blob();
 
-  if(blob.size===0){
-   throw new Error("Empty image received.");
+  const imageURL = URL.createObjectURL(blob);
+  const image = document.createElement("img");
+  image.src = imageURL;
+
+  const download = document.createElement("a");
+  download.href = imageURL;
+  download.download = "Ahmad-AI-Photo.png";
+  download.textContent = "⬇ Download Photo";
+  download.className = "download";
+
+  result.replaceChildren(image,document.createElement("br"),download);
+
+ }catch(error){
+  result.textContent = "Photo Error: " + error.message;
+ }finally{
+  button.disabled = false;
+  button.textContent = "Generate Photo ✨";
+ }
+}
+
+// VIDEO GENERATOR
+async function generateVideo(){
+
+ const type = document.getElementById("videoType").value;
+ const button = document.getElementById("videoButton");
+ const result = document.getElementById("result");
+ const message = document.getElementById("videoMessage");
+
+ let endpoint;
+ let body;
+
+ if(type === "text"){
+
+  const prompt = document.getElementById("videoPrompt").value.trim();
+
+  if(!prompt){
+   alert("Please describe your video!");
+   return;
   }
 
-  const imageURL=URL.createObjectURL(blob);
+  endpoint = "/video/text";
+  body = {prompt:prompt};
 
-  const image=document.createElement("img");
-  image.src=imageURL;
-  image.alt=prompt;
+ }else{
 
-  const download=document.createElement("a");
-  download.href=imageURL;
-  download.download="Ahmad-AI-Photo.jpg";
-  download.textContent="⬇ Download Photo";
-  download.className="download";
+  const imageURL = document.getElementById("imageURL").value.trim();
+  const prompt = document.getElementById("imagePrompt").value.trim();
 
-  result.replaceChildren(
-   image,
-   document.createElement("br"),
-   download
-  );
+  if(!imageURL || !prompt){
+   alert("Please enter image URL and prompt!");
+   return;
+  }
+
+  try{
+   const parsed = new URL(imageURL);
+   if(parsed.protocol !== "https:" && parsed.protocol !== "http:"){
+    throw new Error();
+   }
+  }catch(e){
+   alert("Please enter a valid image URL.");
+   return;
+  }
+
+  endpoint = "/video/image";
+  body = {
+   image_url:imageURL,
+   prompt:prompt
+  };
+ }
+
+ button.disabled = true;
+ button.textContent = "Starting...";
+ result.textContent = "⏳ Submitting video request...";
+ message.textContent = "Sending request...";
+
+ try{
+
+  const response = await fetch(API_URL + endpoint,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(body)
+  });
+
+  const data = await readResponse(response);
+
+  if(!data.id){
+   throw new Error(data.message || "No project ID returned.");
+  }
+
+  currentProjectId = data.id;
+
+  message.textContent = "Video submitted! Project ID: " + data.id;
+  result.textContent = "⏳ Video is processing. Please wait...";
+
+  await checkVideoStatus(data.id);
 
  }catch(error){
 
-  result.textContent =
-  "Generation failed: "+error.message;
+  message.textContent = "Video Error: " + error.message;
+  result.textContent = "Generation failed: " + error.message;
 
-  console.error(error);
-
- }finally{
-
-  button.disabled=false;
-  button.textContent="Generate Photo ✨";
-
+  button.disabled = false;
+  button.textContent = "Generate Video 🎬";
  }
 }
 
-function generateVideo(){
+// CHECK VIDEO STATUS
+async function checkVideoStatus(id){
 
- const prompt =
- document.getElementById("videoPrompt")
- .value.trim();
+ const button = document.getElementById("videoButton");
+ const result = document.getElementById("result");
+ const message = document.getElementById("videoMessage");
 
- if(!prompt){
-  alert("Please describe your video first!");
-  return;
+ let attempts = 0;
+ const maxAttempts = 60;
+
+ async function poll(){
+
+  try{
+
+   const response = await fetch(
+    API_URL + "/video/status/" + encodeURIComponent(id)
+   );
+
+   const data = await readResponse(response);
+
+   message.textContent = "Video Status: " + data.status;
+
+   if(data.status === "complete"){
+
+    if(!data.downloads || !data.downloads.length){
+     throw new Error("Video complete but download link missing.");
+    }
+
+    const videoURL = data.downloads[0].url;
+
+    const video = document.createElement("video");
+    video.src = videoURL;
+    video.controls = true;
+    video.playsInline = true;
+
+    const download = document.createElement("a");
+    download.href = videoURL;
+    download.download = "Ahmad-AI-Video.mp4";
+    download.textContent = "⬇ Download Video";
+    download.className = "download";
+
+    result.replaceChildren(video,document.createElement("br"),download);
+
+    button.disabled = false;
+    button.textContent = "Generate Video 🎬";
+    return;
+   }
+
+   if(data.status === "error" || data.status === "canceled"){
+    throw new Error(
+     data.error?.message || "Video generation failed."
+    );
+   }
+
+   attempts++;
+
+   if(attempts >= maxAttempts){
+    message.textContent =
+     "Still processing. Your Project ID: " + id +
+     ". You can check again later.";
+    button.disabled = false;
+    button.textContent = "Generate Video 🎬";
+    return;
+   }
+
+   result.textContent =
+    "⏳ Video is " + data.status + "... Checking again.";
+
+   pollTimer = setTimeout(poll,10000);
+
+  }catch(error){
+
+   message.textContent = "Status Error: " + error.message;
+   result.textContent = error.message;
+
+   button.disabled = false;
+   button.textContent = "Generate Video 🎬";
+  }
  }
 
- document.getElementById("result").textContent =
- "Video generation service is not connected yet.";
-
+ await poll();
 }
 
 </script>
-
 </body>
 </html>
